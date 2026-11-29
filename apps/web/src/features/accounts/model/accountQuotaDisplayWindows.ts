@@ -961,10 +961,12 @@ const MISTRAL_QUOTA_WINDOW_LABELS: Record<MistralQuotaWindow['id'], string> = {
   api: 'API',
 };
 
-const formatMistralQuotaAmount = (window: MistralQuotaWindow): string | undefined =>
+const readMistralQuotaAmounts = (
+  window: MistralQuotaWindow
+): { used: string; total: string } | null =>
   window.usedUsd !== null && window.totalUsd !== null
-    ? `$${window.usedUsd.toFixed(2)} / $${window.totalUsd.toFixed(2)}`
-    : undefined;
+    ? { used: `$${window.usedUsd.toFixed(2)}`, total: `$${window.totalUsd.toFixed(2)}` }
+    : null;
 
 // Monthly dollar allowances that reset on a calendar date; they have no fixed duration.
 const buildMistralQuotaDisplayWindows = (
@@ -975,6 +977,7 @@ const buildMistralQuotaDisplayWindows = (
   if (!quota?.windows?.length) return [];
   return quota.windows.map((window) => {
     const hasReset = isValidQuotaResetAtMs(window.resetAtMs);
+    const amounts = readMistralQuotaAmounts(window);
     return buildAccountQuotaDisplayWindow({
       key: `mistral:${window.id}`,
       label: options.translateQuotaWindowLabel(
@@ -989,7 +992,9 @@ const buildMistralQuotaDisplayWindows = (
         hasReset && window.resetAtMs !== null ? formatQuotaResetTime(window.resetAtMs) : '-',
       resetAtMs: window.resetAtMs,
       resetAccuracy: hasReset ? 'exact' : 'unknown',
-      amountLabel: formatMistralQuotaAmount(window),
+      amountLabel: amounts ? `${amounts.used} / ${amounts.total}` : undefined,
+      // Standard quota cards show the description, not the amount label.
+      description: amounts ? options.t('mistral_quota.amount_used', amounts) : undefined,
       source: 'mistral',
       modelScope: { kind: 'all', complete: true },
       observedAtMs: quota.observedAtMs ?? quota.fetchedAtMs ?? null,

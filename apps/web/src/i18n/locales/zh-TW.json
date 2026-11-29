@@ -2575,6 +2575,7 @@
   "mistral_quota": {
     "vibe": "Vibe Code",
     "api": "API",
+    "amount_used": "已用 {{used}} / {{total}}",
     "missing_auth_index": "Mistral 憑證缺少 auth_index",
     "invalid_response": "Mistral 配額介面回傳無效回應"
   },

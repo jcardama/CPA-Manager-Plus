@@ -7,6 +7,7 @@ import {
   DEVIN_CONFIG,
   KIMI_CONFIG,
   META_CONFIG,
+  MISTRAL_CONFIG,
   XAI_CONFIG,
   refreshQuotaWithConfig,
   type QuotaConfig,
@@ -78,6 +79,8 @@ const quotaStateOf = (row: AccountRow, stores: AccountQuotaStores) => {
       return getCredentialScopedQuotaState(stores.devinQuota, row.raw);
     case 'meta':
       return getCredentialScopedQuotaState(stores.metaQuota, row.raw);
+    case 'mistral':
+      return getCredentialScopedQuotaState(stores.mistralQuota, row.raw);
     default:
       return undefined;
   }
@@ -103,10 +106,29 @@ export function useCredentialQuota(
   const devinQuota = useQuotaStore((state) => state.devinQuota);
   const kimiQuota = useQuotaStore((state) => state.kimiQuota);
   const metaQuota = useQuotaStore((state) => state.metaQuota);
+  const mistralQuota = useQuotaStore((state) => state.mistralQuota);
   const xaiQuota = useQuotaStore((state) => state.xaiQuota);
   const stores = useMemo<AccountQuotaStores>(
-    () => ({ antigravityQuota, claudeQuota, codexQuota, devinQuota, kimiQuota, metaQuota, xaiQuota }),
-    [antigravityQuota, claudeQuota, codexQuota, devinQuota, kimiQuota, metaQuota, xaiQuota]
+    () => ({
+      antigravityQuota,
+      claudeQuota,
+      codexQuota,
+      devinQuota,
+      kimiQuota,
+      metaQuota,
+      mistralQuota,
+      xaiQuota,
+    }),
+    [
+      antigravityQuota,
+      claudeQuota,
+      codexQuota,
+      devinQuota,
+      kimiQuota,
+      metaQuota,
+      mistralQuota,
+      xaiQuota,
+    ]
   );
 
   const [files, setFiles] = useState<AuthFileItem[]>([]);
@@ -207,6 +229,8 @@ export function useCredentialQuota(
             return await run(DEVIN_CONFIG, store.setDevinQuota, store.devinQuota);
           case 'meta':
             return await run(META_CONFIG, store.setMetaQuota, store.metaQuota);
+          case 'mistral':
+            return await run(MISTRAL_CONFIG, store.setMistralQuota, store.mistralQuota);
           default:
             return null;
         }

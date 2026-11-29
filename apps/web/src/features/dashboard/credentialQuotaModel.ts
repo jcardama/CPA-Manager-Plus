@@ -31,8 +31,8 @@ export type QuotaWindowSource = Pick<
 export type QuotaLevel = 'normal' | 'warning' | 'critical';
 
 export interface CredentialQuotaWindow {
-  kind: 'five_hour' | 'weekly' | 'scoped_weekly' | 'credits';
-  /** What a scoped weekly window is scoped to, e.g. "Fable"; empty for the other kinds. */
+  kind: 'five_hour' | 'weekly' | 'scoped_weekly' | 'credits' | 'monthly';
+  /** A scoped weekly window's scope, e.g. "Fable", or a monthly allowance's name; empty otherwise. */
   scope: string;
   usedPercent: number;
   level: QuotaLevel;
@@ -45,6 +45,8 @@ export interface CredentialQuota {
   weekly: CredentialQuotaWindow | null;
   /** A third window some credentials have: a scoped weekly limit, or xAI credits. */
   extra: CredentialQuotaWindow | null;
+  /** Account-wide monthly allowances, such as Mistral's Vibe Code and API allowances. */
+  monthly: CredentialQuotaWindow[];
   /** When the oldest number shown was observed. */
   observedAtMs: number | null;
   /** A window's cycle has ended since it was observed, so its number is out of date. */
@@ -91,7 +93,7 @@ const scopeName = (window: QuotaWindowSource) => {
 
 /**
  * Picks the windows the dashboard shows from a credential's quota windows: the
- * account-wide 5-hour and weekly limits by kind, plus one extra when present.
+ * account-wide 5-hour, weekly and monthly limits by kind, plus one extra when present.
  */
 export function selectCredentialQuota(
   windows: readonly QuotaWindowSource[],
@@ -106,19 +108,30 @@ export function selectCredentialQuota(
     credits: usable.find(isCredits),
     scoped_weekly: usable.find((window) => window.kind === 'weekly' && !isAccountWide(window)),
   };
-  const shown = Object.values(sources).filter((window) => window !== undefined);
+  const monthly = usable.filter((window) => window.kind === 'monthly' && isAccountWide(window));
+  const shown = [...Object.values(sources).filter((window) => window !== undefined), ...monthly];
 
-  const build = (kind: CredentialQuotaWindow['kind']): CredentialQuotaWindow | null => {
-    const window = sources[kind];
-    if (!window) return null;
+  const toQuotaWindow = (
+    kind: CredentialQuotaWindow['kind'],
+    window: QuotaWindowSource
+  ): CredentialQuotaWindow => {
     const usedPercent = usedPercentOf(window) ?? 0;
     return {
       kind,
-      scope: kind === 'scoped_weekly' ? scopeName(window) : '',
+      scope:
+        kind === 'scoped_weekly'
+          ? scopeName(window)
+          : kind === 'monthly'
+            ? window.label.trim() || window.providerWindowId
+            : '',
       usedPercent,
       level: quotaLevel(usedPercent),
       resetAtMs: window.cycleEndMs !== null && window.cycleEndMs > nowMs ? window.cycleEndMs : null,
     };
+  };
+  const build = (kind: keyof typeof sources): CredentialQuotaWindow | null => {
+    const window = sources[kind];
+    return window ? toQuotaWindow(kind, window) : null;
   };
   const observed = shown
     .map((window) => window.observedAtMs)
@@ -128,6 +141,7 @@ export function selectCredentialQuota(
     fiveHour: build('five_hour'),
     weekly: build('weekly'),
     extra: build('credits') ?? build('scoped_weekly'),
+    monthly: monthly.map((window) => toQuotaWindow('monthly', window)),
     observedAtMs: observed.length > 0 ? Math.min(...observed) : null,
     expired: shown.some(
       (window) => window.stale || (window.cycleEndMs !== null && window.cycleEndMs <= nowMs)
@@ -136,7 +150,7 @@ export function selectCredentialQuota(
 }
 
 export const hasQuotaWindows = (quota: CredentialQuota | null | undefined): quota is CredentialQuota =>
-  Boolean(quota && (quota.fiveHour || quota.weekly || quota.extra));
+  Boolean(quota && (quota.fiveHour || quota.weekly || quota.extra || quota.monthly.length > 0));
 
 export interface QuotaAge {
   unit: 'now' | 'minutes' | 'hours' | 'days';

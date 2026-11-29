@@ -12,6 +12,7 @@ import type {
   DevinQuotaState,
   KimiQuotaState,
   MetaQuotaState,
+  MistralQuotaState,
   XaiQuotaState,
 } from '@/types';
 import { obfuscatedStorage } from '@/services/storage/secureStorage';
@@ -28,6 +29,7 @@ interface QuotaStoreState {
   devinQuota: Record<string, DevinQuotaState>;
   kimiQuota: Record<string, KimiQuotaState>;
   metaQuota: Record<string, MetaQuotaState>;
+  mistralQuota: Record<string, MistralQuotaState>;
   xaiQuota: Record<string, XaiQuotaState>;
   setAntigravityQuota: (updater: QuotaUpdater<Record<string, AntigravityQuotaState>>) => void;
   setClaudeQuota: (updater: QuotaUpdater<Record<string, ClaudeQuotaState>>) => void;
@@ -35,6 +37,7 @@ interface QuotaStoreState {
   setDevinQuota: (updater: QuotaUpdater<Record<string, DevinQuotaState>>) => void;
   setKimiQuota: (updater: QuotaUpdater<Record<string, KimiQuotaState>>) => void;
   setMetaQuota: (updater: QuotaUpdater<Record<string, MetaQuotaState>>) => void;
+  setMistralQuota: (updater: QuotaUpdater<Record<string, MistralQuotaState>>) => void;
   setXaiQuota: (updater: QuotaUpdater<Record<string, XaiQuotaState>>) => void;
   activateQuotaCacheScope: (scope: string) => void;
   clearQuotaCache: () => void;
@@ -54,6 +57,7 @@ const emptyQuotaState = {
   devinQuota: {},
   kimiQuota: {},
   metaQuota: {},
+  mistralQuota: {},
   xaiQuota: {},
 };
 
@@ -169,6 +173,10 @@ export const useQuotaStore = create<QuotaStoreState>()(
         set((state) => ({
           metaQuota: resolveUpdater(updater, state.metaQuota),
         })),
+      setMistralQuota: (updater) =>
+        set((state) => ({
+          mistralQuota: resolveUpdater(updater, state.mistralQuota),
+        })),
       setXaiQuota: (updater) =>
         set((state) => ({
           xaiQuota: resolveUpdater(updater, state.xaiQuota),
@@ -206,6 +214,7 @@ export const useQuotaStore = create<QuotaStoreState>()(
         devinQuota: filterPersistableQuotaStates(state.devinQuota),
         kimiQuota: filterPersistableQuotaStates(state.kimiQuota),
         metaQuota: filterPersistableQuotaStates(state.metaQuota),
+        mistralQuota: filterPersistableQuotaStates(state.mistralQuota),
         xaiQuota: filterPersistableQuotaStates(state.xaiQuota),
       }),
       merge: (persistedState, currentState) => {
@@ -219,6 +228,7 @@ export const useQuotaStore = create<QuotaStoreState>()(
           devinQuota: filterPersistableQuotaStates(persisted?.devinQuota),
           kimiQuota: filterPersistableQuotaStates(persisted?.kimiQuota),
           metaQuota: filterPersistableQuotaStates(persisted?.metaQuota),
+          mistralQuota: filterPersistableQuotaStates(persisted?.mistralQuota),
           xaiQuota: filterPersistableQuotaStates(persisted?.xaiQuota),
         };
       },

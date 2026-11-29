@@ -81,6 +81,7 @@ function makeRow(
     kimiQuota: {},
     devinQuota: {},
     metaQuota: {},
+    mistralQuota: {},
     xaiQuota: {
       [getQuotaCredentialStoreKey(cachedFile)]: quotaState,
     },

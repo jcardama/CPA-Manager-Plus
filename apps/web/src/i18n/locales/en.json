@@ -2536,6 +2536,12 @@
     "loading": "Loading quota...",
     "refresh_button": "Refresh Quota"
   },
+  "mistral_quota": {
+    "vibe": "Vibe Code",
+    "api": "API",
+    "missing_auth_index": "Mistral credential is missing its auth_index",
+    "invalid_response": "Invalid response from the Mistral quota endpoint"
+  },
   "vertex_import": {
     "title": "Vertex JSON Login",
     "description": "Upload a Google service account JSON to store it as auth-dir/vertex-<project>.json using the same rules as the CLI vertex-import helper.",

@@ -706,3 +706,24 @@ export interface MetaQuotaState
   errorStatus?: number;
 }
 
+/** A monthly dollar allowance; it resets on a calendar date, not after a fixed duration. */
+export interface MistralQuotaWindow {
+  id: 'vibe' | 'api';
+  usedUsd: number | null;
+  totalUsd: number | null;
+  usedPercent: number | null;
+  resetAtMs: number | null;
+}
+
+export interface MistralQuotaData {
+  windows: MistralQuotaWindow[];
+  observedAtMs: number;
+  plan: string | null;
+}
+
+export interface MistralQuotaState extends CredentialScopedQuotaState, MistralQuotaData {
+  status: 'idle' | 'loading' | 'success' | 'error';
+  error?: string;
+  errorStatus?: number;
+}
+

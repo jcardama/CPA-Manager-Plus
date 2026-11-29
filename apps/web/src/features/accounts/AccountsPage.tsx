@@ -55,6 +55,7 @@ import {
   DEVIN_CONFIG,
   KIMI_CONFIG,
   META_CONFIG,
+  MISTRAL_CONFIG,
   XAI_CONFIG,
   buildObservedCodexQuotaState,
   buildQuotaFailureState,
@@ -334,6 +335,8 @@ import type {
   DevinQuotaState,
   MetaQuotaData,
   MetaQuotaState,
+  MistralQuotaData,
+  MistralQuotaState,
   XaiQuotaState,
 } from '@/types';
 import {
@@ -1388,6 +1391,7 @@ export function AccountsPage() {
   const devinQuota = useQuotaStore((state) => state.devinQuota);
   const kimiQuota = useQuotaStore((state) => state.kimiQuota);
   const metaQuota = useQuotaStore((state) => state.metaQuota);
+  const mistralQuota = useQuotaStore((state) => state.mistralQuota);
   const xaiQuota = useQuotaStore((state) => state.xaiQuota);
   const baseQuotaStores = useMemo(
     () => ({
@@ -1397,9 +1401,19 @@ export function AccountsPage() {
       devinQuota,
       kimiQuota,
       metaQuota,
+      mistralQuota,
       xaiQuota,
     }),
-    [antigravityQuota, claudeQuota, codexQuota, devinQuota, kimiQuota, metaQuota, xaiQuota]
+    [
+      antigravityQuota,
+      claudeQuota,
+      codexQuota,
+      devinQuota,
+      kimiQuota,
+      metaQuota,
+      mistralQuota,
+      xaiQuota,
+    ]
   );
   const setAntigravityQuota = useQuotaStore((state) => state.setAntigravityQuota);
   const setClaudeQuota = useQuotaStore((state) => state.setClaudeQuota);
@@ -1407,6 +1421,7 @@ export function AccountsPage() {
   const setDevinQuota = useQuotaStore((state) => state.setDevinQuota);
   const setKimiQuota = useQuotaStore((state) => state.setKimiQuota);
   const setMetaQuota = useQuotaStore((state) => state.setMetaQuota);
+  const setMistralQuota = useQuotaStore((state) => state.setMistralQuota);
   const setXaiQuota = useQuotaStore((state) => state.setXaiQuota);
 
   const [activeView, setActiveView] = useState<AccountsView>(
@@ -3101,6 +3116,9 @@ export function AccountsPage() {
         case META_CONFIG.type:
           prune(META_CONFIG, setMetaQuota);
           break;
+        case MISTRAL_CONFIG.type:
+          prune(MISTRAL_CONFIG, setMistralQuota);
+          break;
         default:
           break;
       }
@@ -3116,6 +3134,7 @@ export function AccountsPage() {
       setDevinQuota,
       setKimiQuota,
       setMetaQuota,
+      setMistralQuota,
       setXaiQuota,
     ]
   );
@@ -6627,6 +6646,14 @@ export function AccountsPage() {
               getScopedQuotaState(META_CONFIG, baseQuotaStores.metaQuota, row.raw)
             )
           );
+        case MISTRAL_CONFIG.type:
+          return toAccountQuotaRefreshOutcome(
+            await refreshWithConfig<MistralQuotaState, MistralQuotaData>(
+              MISTRAL_CONFIG,
+              setMistralQuota,
+              getScopedQuotaState(MISTRAL_CONFIG, baseQuotaStores.mistralQuota, row.raw)
+            )
+          );
         default:
           return { status: 'error', error: t('common.unknown_error') };
       }
@@ -6639,6 +6666,7 @@ export function AccountsPage() {
       setDevinQuota,
       setKimiQuota,
       setMetaQuota,
+      setMistralQuota,
       setXaiQuota,
       t,
       authFilesRequestScope,

@@ -12,6 +12,8 @@ import type {
   KimiQuotaState,
   MetaQuotaData,
   MetaQuotaState,
+  MistralQuotaData,
+  MistralQuotaState,
   XaiBillingSummary,
   XaiQuotaState,
 } from '@/types';
@@ -35,6 +37,7 @@ import {
   fetchDevinQuota,
   fetchKimiQuota,
   fetchMetaQuota,
+  fetchMistralQuota,
   fetchXaiQuota,
   filterFreshCodexQuotaWindows,
   findCodexProviderWindowMatch,
@@ -62,7 +65,7 @@ import {
   scopeQuotaStateToCredential,
 } from '@/utils/quota/credentialScope';
 
-type QuotaType = 'antigravity' | 'claude' | 'codex' | 'kimi' | 'xai' | 'devin' | 'meta';
+type QuotaType = 'antigravity' | 'claude' | 'codex' | 'kimi' | 'xai' | 'devin' | 'meta' | 'mistral';
 
 export type { QuotaFetchContext };
 
@@ -928,6 +931,39 @@ export const META_CONFIG: QuotaConfig<MetaQuotaState, MetaQuotaData> = {
     plan: null,
     isSubscriptionActive: null,
     quotaInventoryObserved: false,
+    error: message,
+    errorStatus: status,
+    ...buildQuotaCredentialIdentity(file),
+    failedAtMs: Date.now(),
+  }),
+  scopeState: scopeCredentialQuotaState,
+};
+
+export const MISTRAL_CONFIG: QuotaConfig<MistralQuotaState, MistralQuotaData> = {
+  type: 'mistral',
+  i18nPrefix: 'mistral_quota',
+  fetchQuota: fetchMistralQuota,
+  getStoreKey: getQuotaCredentialStoreKey,
+  buildLoadingState: (file) => ({
+    status: 'loading',
+    windows: [],
+    observedAtMs: Date.now(),
+    plan: null,
+    ...buildQuotaCredentialIdentity(file),
+  }),
+  buildSuccessState: (data, file) => ({
+    status: 'success',
+    windows: data.windows,
+    observedAtMs: data.observedAtMs,
+    plan: data.plan,
+    ...buildQuotaCredentialIdentity(file),
+    fetchedAtMs: data.observedAtMs,
+  }),
+  buildErrorState: (message, status, file) => ({
+    status: 'error',
+    windows: [],
+    observedAtMs: Date.now(),
+    plan: null,
     error: message,
     errorStatus: status,
     ...buildQuotaCredentialIdentity(file),

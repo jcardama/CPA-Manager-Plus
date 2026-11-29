@@ -42,6 +42,7 @@ import type {
   DevinQuotaState,
   KimiQuotaState,
   MetaQuotaState,
+  MistralQuotaState,
   XaiQuotaState,
 } from '@/types';
 import type { ModelInfo } from '@/utils/models';
@@ -69,6 +70,7 @@ export type DemoQuotaStoreState = {
   devinQuota: Record<string, DevinQuotaState>;
   kimiQuota: Record<string, KimiQuotaState>;
   metaQuota: Record<string, MetaQuotaState>;
+  mistralQuota: Record<string, MistralQuotaState>;
   xaiQuota: Record<string, XaiQuotaState>;
 };
 
@@ -6385,6 +6387,7 @@ const getDemoQuotaStoreStateByFileName = (
   baseNow = getDemoEvidenceEpochMs()
 ): DemoQuotaStoreState => ({
   metaQuota: {},
+  mistralQuota: {},
   codexQuota: {
     'codex-team-01.json': {
       status: 'success',
@@ -7099,6 +7102,7 @@ export const getDemoQuotaStoreState = (baseNow = getDemoEvidenceEpochMs()): Demo
     devinQuota: scopeDemoQuotaRecord(raw.devinQuota, filesByName),
     kimiQuota: scopeDemoQuotaRecord(raw.kimiQuota, filesByName),
     metaQuota: scopeDemoQuotaRecord(raw.metaQuota, filesByName),
+    mistralQuota: scopeDemoQuotaRecord(raw.mistralQuota, filesByName),
     xaiQuota: scopeDemoQuotaRecord(raw.xaiQuota, filesByName),
   };
 };

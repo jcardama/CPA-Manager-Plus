@@ -2535,6 +2535,12 @@
     "loading": "Загрузка квоты...",
     "refresh_button": "Обновить квоту"
   },
+  "mistral_quota": {
+    "vibe": "Vibe Code",
+    "api": "API",
+    "missing_auth_index": "В учетных данных Mistral отсутствует auth_index",
+    "invalid_response": "Недопустимый ответ эндпоинта квоты Mistral"
+  },
   "vertex_import": {
     "title": "Вход с Vertex JSON",
     "description": "Загрузите JSON ключа сервисного аккаунта Google, чтобы сохранить его как auth-dir/vertex-<project>.json по тем же правилам, что и помощник CLI vertex-import.",

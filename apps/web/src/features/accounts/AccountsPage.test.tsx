@@ -572,6 +572,7 @@ const { mocks } = vi.hoisted(() => {
         devinQuota: {},
         kimiQuota: {},
         metaQuota: {},
+        mistralQuota: {},
         xaiQuota: {},
         setAntigravityQuota: vi.fn(),
         setClaudeQuota: vi.fn(),
@@ -579,6 +580,7 @@ const { mocks } = vi.hoisted(() => {
         setDevinQuota: vi.fn(),
         setKimiQuota: vi.fn(),
         setMetaQuota: vi.fn(),
+        setMistralQuota: vi.fn(),
         setXaiQuota: vi.fn(),
       },
       t: (key: string, options?: Record<string, unknown>) => {
@@ -978,6 +980,7 @@ vi.mock('@/stores', () => ({
       devinQuota: Record<string, never>;
       kimiQuota: Record<string, never>;
       metaQuota: Record<string, never>;
+      mistralQuota: Record<string, never>;
       xaiQuota: Record<string, never>;
       setAntigravityQuota: () => void;
       setClaudeQuota: () => void;
@@ -985,6 +988,7 @@ vi.mock('@/stores', () => ({
       setDevinQuota: () => void;
       setKimiQuota: () => void;
       setMetaQuota: () => void;
+      setMistralQuota: () => void;
       setXaiQuota: () => void;
     }) => unknown
   ) => selector(mocks.quotaState as Parameters<typeof selector>[0]),
@@ -1452,6 +1456,7 @@ describe('AccountsPage replacement flows', () => {
     mocks.quotaState.devinQuota = {};
     mocks.quotaState.kimiQuota = {};
     mocks.quotaState.metaQuota = {};
+    mocks.quotaState.mistralQuota = {};
     mocks.quotaState.xaiQuota = {};
     mocks.quotaDisplayWindowsOverride = null;
     mocks.quotaState.setAntigravityQuota.mockReset();
@@ -1460,6 +1465,7 @@ describe('AccountsPage replacement flows', () => {
     mocks.quotaState.setDevinQuota.mockReset();
     mocks.quotaState.setKimiQuota.mockReset();
     mocks.quotaState.setMetaQuota.mockReset();
+    mocks.quotaState.setMistralQuota.mockReset();
     mocks.quotaState.setXaiQuota.mockReset();
     mocks.loadFiles.mockReset();
     mocks.loadFiles.mockImplementation(async () => mocks.files);

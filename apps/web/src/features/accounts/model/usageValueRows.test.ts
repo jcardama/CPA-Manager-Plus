@@ -21,6 +21,7 @@ const emptyStores = (): AccountQuotaStores => ({
   kimiQuota: {},
   devinQuota: {},
   metaQuota: {},
+  mistralQuota: {},
   xaiQuota: {},
 });
 

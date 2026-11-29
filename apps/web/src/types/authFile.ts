@@ -18,6 +18,7 @@ export type AuthFileType =
   | 'vertex'
   | 'devin'
   | 'meta'
+  | 'mistral'
   | 'empty'
   | 'unknown';
 

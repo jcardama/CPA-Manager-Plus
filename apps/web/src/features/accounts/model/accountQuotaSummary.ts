@@ -7,6 +7,7 @@ import type {
   DevinQuotaState,
   KimiQuotaState,
   MetaQuotaState,
+  MistralQuotaState,
   QuotaResetAccuracy,
   XaiBillingSummary,
   XaiQuotaState,
@@ -80,6 +81,7 @@ export interface AccountQuotaStores {
   devinQuota: Record<string, DevinQuotaState>;
   kimiQuota: Record<string, KimiQuotaState>;
   metaQuota: Record<string, MetaQuotaState>;
+  mistralQuota: Record<string, MistralQuotaState>;
   xaiQuota: Record<string, XaiQuotaState>;
 }
 
@@ -1160,6 +1162,25 @@ export const resolveAccountQuota = (
           quota.windows.find((w) => w.quotaProgressObservedAtMs !== null)
             ?.quotaProgressObservedAtMs ?? undefined,
       }
+    );
+  }
+
+  if (provider === 'mistral') {
+    const quota = getCredentialScopedQuotaState(stores.mistralQuota, file);
+    if (!quota) return emptyQuota(filePlanType);
+    const planType = quota.plan ?? filePlanType;
+    if (quota.status === 'loading') return loadingQuota(planType);
+    if (quota.status === 'error')
+      return quotaFromError(quota.error, planType, quota.errorStatus, quota.failedAtMs);
+    return quotaFromRemainingWindows(
+      quota.windows.map((window) => ({
+        remainingPercent: null,
+        usedPercent: window.usedPercent,
+        resetAtMs: window.resetAtMs,
+        resetAccuracy: 'exact',
+      })),
+      planType,
+      { fetchedAtMs: quota.fetchedAtMs, observedAtMs: quota.observedAtMs }
     );
   }
 

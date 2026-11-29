@@ -2539,6 +2539,7 @@
   "mistral_quota": {
     "vibe": "Vibe Code",
     "api": "API",
+    "amount_used": "{{used}} of {{total}} used",
     "missing_auth_index": "Mistral credential is missing its auth_index",
     "invalid_response": "Invalid response from the Mistral quota endpoint"
   },

@@ -2538,6 +2538,7 @@
   "mistral_quota": {
     "vibe": "Vibe Code",
     "api": "API",
+    "amount_used": "Использовано {{used}} из {{total}}",
     "missing_auth_index": "В учетных данных Mistral отсутствует auth_index",
     "invalid_response": "Недопустимый ответ эндпоинта квоты Mistral"
   },

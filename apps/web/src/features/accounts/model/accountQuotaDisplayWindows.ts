@@ -7,6 +7,7 @@ import type {
   QuotaModelScope,
   QuotaObservationSource,
   QuotaResetAccuracy,
+  MistralQuotaWindow,
   QuotaWindowMode,
   XaiBillingSummary,
 } from '@/types';
@@ -46,6 +47,7 @@ export type AccountQuotaWindowSource =
   | 'devin'
   | 'kimi'
   | 'meta'
+  | 'mistral'
   | 'xai'
   | 'summary';
 
@@ -865,6 +867,11 @@ export const buildAccountQuotaDisplayWindows = (
     if (windows.length) return windows;
   }
 
+  if (row.provider === 'mistral') {
+    const windows = buildMistralQuotaDisplayWindows(row, options);
+    if (windows.length) return windows;
+  }
+
   return buildSummaryQuotaDisplayWindow(row, options);
 };
 
@@ -944,6 +951,48 @@ const buildMetaQuotaDisplayWindows = (
       modelScope: { kind: 'all', complete: true },
       observedAtMs: quota.observedAtMs ?? quota.fetchedAtMs ?? null,
       quotaProgressObservedAtMs: window.quotaProgressObservedAtMs ?? null,
+      nowMs: options.nowMs,
+    });
+  });
+};
+
+const MISTRAL_QUOTA_WINDOW_LABELS: Record<MistralQuotaWindow['id'], string> = {
+  vibe: 'Vibe Code',
+  api: 'API',
+};
+
+const formatMistralQuotaAmount = (window: MistralQuotaWindow): string | undefined =>
+  window.usedUsd !== null && window.totalUsd !== null
+    ? `$${window.usedUsd.toFixed(2)} / $${window.totalUsd.toFixed(2)}`
+    : undefined;
+
+// Monthly dollar allowances that reset on a calendar date; they have no fixed duration.
+const buildMistralQuotaDisplayWindows = (
+  row: AccountRow,
+  options: BuildAccountQuotaDisplayWindowsOptions
+): AccountQuotaDisplayWindow[] => {
+  const quota = getCredentialScopedQuotaState(options.stores.mistralQuota, row.raw);
+  if (!quota?.windows?.length) return [];
+  return quota.windows.map((window) => {
+    const hasReset = isValidQuotaResetAtMs(window.resetAtMs);
+    return buildAccountQuotaDisplayWindow({
+      key: `mistral:${window.id}`,
+      label: options.translateQuotaWindowLabel(
+        MISTRAL_QUOTA_WINDOW_LABELS[window.id],
+        `mistral_quota.${window.id}`
+      ),
+      kind: 'monthly',
+      windowMode: 'calendar',
+      remainingPercent: remainingPercentFromUsed(window.usedPercent),
+      usedPercent: window.usedPercent,
+      resetLabel:
+        hasReset && window.resetAtMs !== null ? formatQuotaResetTime(window.resetAtMs) : '-',
+      resetAtMs: window.resetAtMs,
+      resetAccuracy: hasReset ? 'exact' : 'unknown',
+      amountLabel: formatMistralQuotaAmount(window),
+      source: 'mistral',
+      modelScope: { kind: 'all', complete: true },
+      observedAtMs: quota.observedAtMs ?? quota.fetchedAtMs ?? null,
       nowMs: options.nowMs,
     });
   });

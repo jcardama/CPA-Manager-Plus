@@ -11,6 +11,7 @@ import iconIflow from '@/assets/icons/iflow.svg';
 import iconKimiDark from '@/assets/icons/kimi-dark.svg';
 import iconKimiLight from '@/assets/icons/kimi-light.svg';
 import iconMeta from '@/assets/icons/meta.svg';
+import iconMistral from '@/assets/icons/mistral.svg';
 import iconQwen from '@/assets/icons/qwen.svg';
 import iconVertex from '@/assets/icons/vertex.svg';
 import type { AuthFileItem } from '@/types';
@@ -27,7 +28,15 @@ export type AuthFileModelItem = {
 };
 export type AuthFileIconAsset = string | { light: string; dark: string };
 
-export type QuotaProviderType = 'antigravity' | 'claude' | 'codex' | 'kimi' | 'xai' | 'devin' | 'meta';
+export type QuotaProviderType =
+  | 'antigravity'
+  | 'claude'
+  | 'codex'
+  | 'kimi'
+  | 'xai'
+  | 'devin'
+  | 'meta'
+  | 'mistral';
 export type OAuthConfigLoadState = 'loading' | 'ready' | 'unsupported' | 'error';
 
 export const QUOTA_PROVIDER_TYPES = new Set<QuotaProviderType>([
@@ -38,6 +47,7 @@ export const QUOTA_PROVIDER_TYPES = new Set<QuotaProviderType>([
   'xai',
   'devin',
   'meta',
+  'mistral',
 ]);
 
 export const AUTH_FILE_REFRESH_WARNING_MS = 24 * 60 * 60 * 1000;
@@ -120,6 +130,11 @@ export const TYPE_COLORS: Record<string, TypeColorSet> = {
     light: { bg: '#e5f2ff', text: '#0064e0' },
     dark: { bg: '#0b3564', text: '#70b5ff' },
   },
+  // Mistral logo: brand orange #FA520F, deeper and more saturated than Claude's terracotta
+  mistral: {
+    light: { bg: '#ffe8dc', text: '#c43d00' },
+    dark: { bg: '#6b2205', text: '#ff9a6b' },
+  },
   empty: {
     light: { bg: '#f5f5f5', text: '#616161' },
     dark: { bg: '#424242', text: '#bdbdbd' },
@@ -141,6 +156,7 @@ export const AUTH_FILE_ICONS: Record<string, AuthFileIconAsset> = {
   iflow: iconIflow,
   kimi: { light: iconKimiLight, dark: iconKimiDark },
   meta: iconMeta,
+  mistral: iconMistral,
   qwen: iconQwen,
   vertex: iconVertex,
 };

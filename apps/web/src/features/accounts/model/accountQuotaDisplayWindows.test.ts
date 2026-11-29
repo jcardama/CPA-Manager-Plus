@@ -21,6 +21,7 @@ import {
 import { buildAccountDetailViewModel } from './accountDetailViewModel';
 import { buildAccountQuotaWindowDefinitions } from './accountQuotaWindowDefinitions';
 import { accountWindowUsageRequestKey } from './accountWindowUsageRows';
+import { selectAccountQuotaMainListWindows } from './accountsPagePresentation';
 
 const emptyStores = (): AccountQuotaStores => ({
   antigravityQuota: {},
@@ -29,6 +30,7 @@ const emptyStores = (): AccountQuotaStores => ({
   devinQuota: {},
   kimiQuota: {},
   metaQuota: {},
+  mistralQuota: {},
   xaiQuota: {},
 });
 
@@ -1890,5 +1892,53 @@ describe('accountQuotaDisplayWindows', () => {
         quotaProgressObservedAtMs: null,
       });
     });
+  });
+});
+
+describe('Mistral quota display windows', () => {
+  it('shows the monthly allowances as standard calendar windows with Vibe Code first', () => {
+    const stores = emptyStores();
+    const file: AuthFileItem = { name: 'mistral.json', type: 'mistral', authIndex: 'ms-1' };
+    const storeKey = 'mistral.json::ms-1';
+    const resetAtMs = Date.UTC(2026, 11, 1);
+    const observedAtMs = Date.UTC(2026, 10, 28);
+    stores.mistralQuota[storeKey] = {
+      status: 'success',
+      authFileKey: storeKey,
+      authFileName: 'mistral.json',
+      authIndex: 'ms-1',
+      authFileIdentityVerified: true,
+      windows: [
+        { id: 'vibe', usedUsd: 75, totalUsd: 300, usedPercent: 25, resetAtMs },
+        { id: 'api', usedUsd: 3, totalUsd: 30, usedPercent: 10, resetAtMs },
+      ],
+      plan: 'Pro',
+      observedAtMs,
+      fetchedAtMs: observedAtMs,
+    };
+
+    const row = buildRow(file, stores);
+    const windows = buildAccountQuotaDisplayWindows(row, {
+      stores,
+      translateQuotaWindowLabel,
+      t,
+    });
+
+    expect(row.planType).toBe('Pro');
+    expect(windows.map((window) => window.key)).toEqual(['mistral:vibe', 'mistral:api']);
+    expect(windows[0]).toMatchObject({
+      kind: 'monthly',
+      windowMode: 'calendar',
+      remainingPercent: 75,
+      amountLabel: '$75.00 / $300.00',
+      resetAtMs,
+      resetAccuracy: 'exact',
+      limitWindowSeconds: null,
+    });
+    expect(windows[1]).toMatchObject({ remainingPercent: 90, amountLabel: '$3.00 / $30.00' });
+    expect(windows.map(getAccountQuotaSemanticGroup)).toEqual(['standard', 'standard']);
+    expect(selectAccountQuotaMainListWindows(row, windows, 1).map((window) => window.key)).toEqual([
+      'mistral:vibe',
+    ]);
   });
 });

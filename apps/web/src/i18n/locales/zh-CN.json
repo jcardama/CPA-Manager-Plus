@@ -2572,6 +2572,12 @@
     "loading": "正在加载额度...",
     "refresh_button": "刷新额度"
   },
+  "mistral_quota": {
+    "vibe": "Vibe Code",
+    "api": "API",
+    "missing_auth_index": "Mistral 凭据缺少 auth_index",
+    "invalid_response": "Mistral 额度接口返回无效响应"
+  },
   "vertex_import": {
     "title": "Vertex JSON 登录",
     "description": "上传 Google 服务账号 JSON，使用 CLI vertex-import 同步规则写入 auth-dir/vertex-<project>.json。",

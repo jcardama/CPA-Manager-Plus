@@ -45,7 +45,9 @@ export function CredentialList({
   const windowLabel = (window: CredentialQuotaWindow) =>
     window.kind === 'scoped_weekly'
       ? t('dashboard.quota_scoped_weekly', { name: window.scope })
-      : t(`dashboard.quota_${window.kind}`);
+      : window.kind === 'monthly'
+        ? window.scope
+        : t(`dashboard.quota_${window.kind}`);
 
   // The list's age is that of its freshest quota; a credential that fell behind is marked on its own row.
   const freshest = rows.reduce((latest, row) => {
@@ -85,9 +87,12 @@ export function CredentialList({
             const label = credentialName(row);
             const view = quota.get(row.id);
             const windows = hasQuotaWindows(view?.quota)
-              ? [view.quota.fiveHour, view.quota.weekly, view.quota.extra].filter(
-                  (window) => window !== null
-                )
+              ? [
+                  view.quota.fiveHour,
+                  view.quota.weekly,
+                  ...view.quota.monthly,
+                  view.quota.extra,
+                ].filter((window) => window !== null)
               : [];
             const standard = hasQuotaWindows(view?.quota)
               ? [view.quota.fiveHour, view.quota.weekly]
@@ -170,7 +175,7 @@ export function CredentialList({
                         .join(' · ');
                       return (
                         <span
-                          key={window.kind}
+                          key={`${window.kind}:${window.scope}`}
                           className={`${styles.quotaCell} ${styles[window.level]}`}
                           tabIndex={0}
                           aria-label={`${windowLabel(window)}: ${detail}`}

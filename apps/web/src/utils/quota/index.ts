@@ -16,4 +16,5 @@ export * from './resetCreditAudit';
 export * from './providerRequests';
 export * from './devinQuota';
 export * from './metaQuota';
+export * from './mistralQuota';
 

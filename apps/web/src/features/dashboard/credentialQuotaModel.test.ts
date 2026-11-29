@@ -78,6 +78,36 @@ describe('quota window selection', () => {
     expect(quota.extra).toMatchObject({ kind: 'credits', usedPercent: 61 });
   });
 
+  it('shows monthly allowances by name, never as the 5-hour or weekly limit', () => {
+    const quota = selectCredentialQuota(
+      [
+        window('mistral:vibe', 'monthly', 25, { provider: 'mistral', label: 'Vibe Code' }),
+        window('mistral:api', 'monthly', 10, { provider: 'mistral', label: 'API' }),
+      ],
+      NOW
+    );
+
+    expect(quota.fiveHour).toBeNull();
+    expect(quota.weekly).toBeNull();
+    expect(quota.monthly).toEqual([
+      {
+        kind: 'monthly',
+        scope: 'Vibe Code',
+        usedPercent: 25,
+        level: 'normal',
+        resetAtMs: NOW + 60 * MINUTE,
+      },
+      {
+        kind: 'monthly',
+        scope: 'API',
+        usedPercent: 10,
+        level: 'normal',
+        resetAtMs: NOW + 60 * MINUTE,
+      },
+    ]);
+    expect(hasQuotaWindows(quota)).toBe(true);
+  });
+
   it("adds Claude's scoped weekly window as the extra one, named by its label", () => {
     const quota = selectCredentialQuota(
       [

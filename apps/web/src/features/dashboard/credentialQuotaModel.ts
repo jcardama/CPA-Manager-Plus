@@ -1,5 +1,17 @@
-import { isModelScopedAccountQuotaWindow } from '@/features/accounts/model/accountQuotaDisplayWindows';
-import type { AccountQuotaWindowDefinition } from '@/features/accounts/model/accountQuotaWindowDefinitions';
+import type { TFunction } from 'i18next';
+import {
+  buildAccountQuotaDisplayWindows,
+  isModelScopedAccountQuotaWindow,
+} from '@/features/accounts/model/accountQuotaDisplayWindows';
+import { buildProviderQueryQuotaObservation } from '@/features/accounts/model/accountQuotaObservation';
+import { buildAccountQuotaSnapshotWriteEntries } from '@/features/accounts/model/accountQuotaSnapshots';
+import type { AccountQuotaStores } from '@/features/accounts/model/accountQuotaSummary';
+import {
+  buildAccountQuotaWindowDefinitions,
+  type AccountQuotaWindowDefinition,
+} from '@/features/accounts/model/accountQuotaWindowDefinitions';
+import { buildAccountRows } from '@/features/accounts/model/accountRows';
+import type { AccountQuotaSnapshotWriteEntry } from '@/services/api/usageService';
 import type { AuthFileItem } from '@/types';
 import { resolveCredentialIdentity } from '@/utils/authFileCredentialIdentity';
 import { normalizeAuthIndex } from '@/utils/authIndex';
@@ -205,4 +217,32 @@ export function matchCredentialFiles<TFile extends AuthFileItem>(
     if (file) matches.set(credential.id, file);
   }
   return matches;
+}
+
+/**
+ * The quota snapshots to save for credentials whose quota was just refreshed, so
+ * quota history keeps growing while the dashboard is open, as it does in
+ * Credential Manager. Codex is left out: the server records it from every response.
+ */
+export function buildRefreshedQuotaSnapshotWrites(
+  files: readonly AuthFileItem[],
+  stores: AccountQuotaStores,
+  t: TFunction
+): AccountQuotaSnapshotWriteEntry[] {
+  const rows = buildAccountRows([...files], stores);
+  const definitions = new Map(
+    rows.map((row) => [
+      row.selectionKey,
+      buildAccountQuotaWindowDefinitions(
+        buildAccountQuotaDisplayWindows(row, {
+          stores,
+          translateQuotaWindowLabel: (label) => label ?? '',
+          t,
+        })
+      ),
+    ])
+  );
+  return buildAccountQuotaSnapshotWriteEntries(rows, definitions, {
+    getObservation: (row) => buildProviderQueryQuotaObservation(row, stores),
+  });
 }

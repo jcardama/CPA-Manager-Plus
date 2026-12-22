@@ -1,8 +1,15 @@
+import type { TFunction } from 'i18next';
 import { describe, expect, it } from 'vitest';
-import type { AuthFileItem } from '@/types';
+import type { AccountQuotaStores } from '@/features/accounts/model/accountQuotaSummary';
+import type { AuthFileItem, ClaudeQuotaState } from '@/types';
 import { CODEX_MAIN_QUOTA_SCOPE_KEY } from '@/utils/quota/codexQuota';
 import {
+  buildQuotaCredentialIdentity,
+  getQuotaCredentialStoreKey,
+} from '@/utils/quota/credentialScope';
+import {
   QUOTA_REFRESH_INTERVAL_MS,
+  buildRefreshedQuotaSnapshotWrites,
   hasQuotaWindows,
   isQuotaRefreshDue,
   matchCredentialFiles,
@@ -266,5 +273,69 @@ describe('credential identity', () => {
     );
 
     expect(matches.has('openrouter-key')).toBe(false);
+  });
+});
+
+describe('saving refreshed quota', () => {
+  const t = ((key: string) => key) as TFunction;
+  const file: AuthFileItem = { name: 'claude.json', type: 'claude', auth_index: 'auth-1' };
+  const storesWith = (claude: ClaudeQuotaState): AccountQuotaStores => {
+    const key = getQuotaCredentialStoreKey(file);
+    return {
+      antigravityQuota: {},
+      claudeQuota: { [key]: { ...claude, ...buildQuotaCredentialIdentity(file), authFileKey: key } },
+      codexQuota: {},
+      devinQuota: {},
+      kimiQuota: {},
+      metaQuota: {},
+      mistralQuota: {},
+      xaiQuota: {},
+    };
+  };
+
+  it('saves a successful refresh as an observation at its fetch time', () => {
+    const fetchedAtMs = NOW - MINUTE;
+    const writes = buildRefreshedQuotaSnapshotWrites(
+      [file],
+      storesWith({
+        status: 'success',
+        fetchedAtMs,
+        quotaInventoryObserved: true,
+        windows: [
+          {
+            id: 'seven_day',
+            label: 'Weekly',
+            usedPercent: 40,
+            resetLabel: '',
+            resetAtMs: NOW + 3 * 24 * 60 * MINUTE,
+            resetAccuracy: 'exact',
+            limitWindowSeconds: 7 * 24 * 60 * 60,
+            modelScope: { kind: 'all', complete: true },
+          },
+        ],
+      }),
+      t
+    );
+
+    expect(writes).toHaveLength(1);
+    expect(writes[0].observation).toMatchObject({
+      source: 'api_query',
+      observed_at_ms: fetchedAtMs,
+      inventory_scope_key: 'claude:quota-windows',
+      inventory_mode: 'complete',
+    });
+    expect(writes[0].windows).toEqual([
+      expect.objectContaining({ observed_at_ms: fetchedAtMs, used_percent: 40 }),
+    ]);
+  });
+
+  it('saves nothing when the refresh failed', () => {
+    const writes = buildRefreshedQuotaSnapshotWrites(
+      [file],
+      storesWith({ status: 'error', windows: [], error: 'rate limited' }),
+      t
+    );
+
+    expect(writes).toEqual([]);
   });
 });

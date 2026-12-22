@@ -123,7 +123,8 @@ func rootHandler(
 		}
 		cleanQuotaSnapshotPath := strings.TrimRight(r.URL.Path, "/")
 		if cleanQuotaSnapshotPath == "/v0/management/quota-snapshots" ||
-			cleanQuotaSnapshotPath == "/v0/management/quota-snapshots/query" {
+			cleanQuotaSnapshotPath == "/v0/management/quota-snapshots/query" ||
+			cleanQuotaSnapshotPath == "/v0/management/quota-snapshots/history" {
 			middleware.WithCORS(appCtx.Config, quotaSnapshotHandler.Handle)(w, r)
 			return
 		}

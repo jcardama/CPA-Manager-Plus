@@ -1,5 +1,6 @@
-import { useCallback, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { useCallback, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useSearchParams } from 'react-router-dom';
 import { useAuthStore } from '@/stores';
 import { useHeaderRefresh } from '@/hooks/useHeaderRefresh';
 import { usePanelFeatureAvailability } from '@/hooks/usePanelFeatureAvailability';
@@ -9,6 +10,8 @@ import { ModelRankLists } from './components/ModelRankLists';
 import { UsageHeatmap } from './components/UsageHeatmap';
 import { UsageKpis } from './components/UsageKpis';
 import { UsageTimeline } from './components/UsageTimeline';
+import { ViewSwitch } from './components/ViewSwitch';
+import type { DashboardView } from './dashboardViews';
 import { FOOTPRINT, type TimelineText } from './components/timelineChart';
 import { useCredentialQuota } from './hooks/useCredentialQuota';
 import { useUsageDashboard, type UsageDashboardData } from './hooks/useUsageDashboard';
@@ -27,6 +30,7 @@ import {
   type UsageRange,
 } from './usageDashboardModel';
 import { createUsageFormatters, formatCompact } from './usageDashboardFormat';
+import { RunwayView } from './runway/RunwayView';
 import styles from './DashboardPage.module.scss';
 
 const NO_BUCKETS: never[] = [];
@@ -74,7 +78,30 @@ function buildView(data: UsageDashboardData) {
   };
 }
 
+// The view lives in the URL (?view=runway), so each one can be linked and reloaded.
 function DashboardPageContent() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const view: DashboardView = searchParams.get('view') === 'runway' ? 'runway' : 'usage';
+  const setView = useCallback(
+    (next: DashboardView) => {
+      setSearchParams((current) => {
+        const params = new URLSearchParams(current);
+        if (next === 'runway') params.set('view', 'runway');
+        else params.delete('view');
+        return params;
+      });
+    },
+    [setSearchParams]
+  );
+  const viewSwitch = <ViewSwitch view={view} onChange={setView} />;
+  return view === 'runway' ? (
+    <RunwayView viewSwitch={viewSwitch} />
+  ) : (
+    <UsageView viewSwitch={viewSwitch} />
+  );
+}
+
+function UsageView({ viewSwitch }: { viewSwitch: ReactNode }) {
   const { t, i18n } = useTranslation();
   const usage = useUsageDashboard();
   const { data, range, credential, setRange, setCredential } = usage;
@@ -182,7 +209,7 @@ function DashboardPageContent() {
         >
           <div className={styles.sky}>
             <div className={styles.head}>
-              <h1 {...FOOTPRINT}>{t('dashboard.usage_title')}</h1>
+              {viewSwitch}
               <p className={styles.scope} {...FOOTPRINT}>
                 {scopeText}
               </p>

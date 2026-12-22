@@ -55,6 +55,7 @@ type Repository interface {
 	ListWindowStates(ctx context.Context, accountKey, provider string) ([]model.AccountQuotaWindowState, error)
 	ListLegacyCodexWorkspaceWindowStates(ctx context.Context, accountKey, provider string) ([]model.AccountQuotaWindowState, error)
 	ListCyclePlanEvidence(ctx context.Context, cycleIDs []int64) (map[int64]CyclePlanEvidence, error)
+	ListHistory(ctx context.Context, accountKey, provider string, sinceMS, untilMS, bucketMS int64) ([]HistoryPoint, error)
 }
 
 type repository struct {

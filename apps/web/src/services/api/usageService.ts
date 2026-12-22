@@ -1338,6 +1338,22 @@ export interface AccountQuotaSnapshotQueryResponse {
   }>;
 }
 
+export interface AccountQuotaHistoryPoint {
+  observed_at_ms: number;
+  used_percent: number;
+  cycle_end_ms?: number;
+}
+
+export interface AccountQuotaHistoryResponse {
+  generated_at_ms: number;
+  items: Array<{
+    row_key: string;
+    account_key?: string;
+    provider: string;
+    windows: Array<{ provider_window_id: string; points: AccountQuotaHistoryPoint[] }>;
+  }>;
+}
+
 const buildDemoAccountQuotaSnapshotWindows = (
   account: AccountQuotaSnapshotQueryAccount,
   nowMs: number
@@ -4314,6 +4330,35 @@ export const accountQuotaSnapshotApi = {
           accounts,
           now_ms: options.nowMs,
           include_inactive: options.includeInactive,
+        },
+        {
+          timeout: USAGE_SERVICE_TIMEOUT_MS,
+          headers: authHeaders(managementKey),
+          signal,
+        }
+      );
+      return response.data;
+    });
+  },
+  /** Recorded used percentages per provider window, one point per bucket. */
+  history: async (
+    base: string,
+    managementKey: string | undefined,
+    accounts: AccountQuotaSnapshotQueryAccount[],
+    range: { sinceMs: number; untilMs?: number; bucketMs?: number },
+    signal?: AbortSignal
+  ): Promise<AccountQuotaHistoryResponse> => {
+    if (__DEMO_SITE__ && isDemoMode()) {
+      return { generated_at_ms: Date.now(), items: [] };
+    }
+    return withUsageServiceError(async () => {
+      const response = await axios.post<AccountQuotaHistoryResponse>(
+        buildUrl(base, '/v0/management/quota-snapshots/history'),
+        {
+          accounts,
+          since_ms: range.sinceMs,
+          until_ms: range.untilMs,
+          bucket_ms: range.bucketMs,
         },
         {
           timeout: USAGE_SERVICE_TIMEOUT_MS,

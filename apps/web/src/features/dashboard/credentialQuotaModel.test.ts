@@ -99,6 +99,7 @@ describe('quota window selection', () => {
     expect(quota.monthly).toEqual([
       {
         kind: 'monthly',
+        providerWindowId: 'mistral:vibe',
         scope: 'Vibe Code',
         usedPercent: 25,
         level: 'normal',
@@ -106,6 +107,7 @@ describe('quota window selection', () => {
       },
       {
         kind: 'monthly',
+        providerWindowId: 'mistral:api',
         scope: 'API',
         usedPercent: 10,
         level: 'normal',

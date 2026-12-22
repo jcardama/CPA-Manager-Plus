@@ -44,6 +44,8 @@ export type QuotaLevel = 'normal' | 'warning' | 'critical';
 
 export interface CredentialQuotaWindow {
   kind: 'five_hour' | 'weekly' | 'scoped_weekly' | 'credits' | 'monthly';
+  /** The provider's own id for the window, which recorded quota history is kept under. */
+  providerWindowId: string;
   /** A scoped weekly window's scope, e.g. "Fable", or a monthly allowance's name; empty otherwise. */
   scope: string;
   usedPercent: number;
@@ -130,6 +132,7 @@ export function selectCredentialQuota(
     const usedPercent = usedPercentOf(window) ?? 0;
     return {
       kind,
+      providerWindowId: window.providerWindowId,
       scope:
         kind === 'scoped_weekly'
           ? scopeName(window)

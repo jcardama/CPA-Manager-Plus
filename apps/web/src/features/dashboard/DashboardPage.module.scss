@@ -436,6 +436,26 @@ a.update:hover {
   }
 }
 
+// The Usage | Runway switch stands in for the page title.
+.viewTabs {
+  margin-left: 0;
+
+  button {
+    padding: 8px 14px;
+    font: 700 13px/1 var(--sans);
+    letter-spacing: -0.01em;
+  }
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
 .chip {
   display: inline-flex;
   align-items: center;

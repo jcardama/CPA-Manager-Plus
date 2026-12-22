@@ -25,6 +25,8 @@ func (h *Handler) Handle(w http.ResponseWriter, r *http.Request) {
 		h.handleWrite(w, r)
 	case "/v0/management/quota-snapshots/query":
 		h.handleQuery(w, r)
+	case "/v0/management/quota-snapshots/history":
+		h.handleHistory(w, r)
 	default:
 		response.MethodNotAllowed(w)
 	}
@@ -63,6 +65,26 @@ func (h *Handler) handleQuery(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	result, err := h.App.QuotaSnapshotService.Query(r.Context(), req)
+	if err != nil {
+		response.Error(w, http.StatusBadRequest, err)
+		return
+	}
+	response.JSON(w, http.StatusOK, result)
+}
+
+func (h *Handler) handleHistory(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		response.MethodNotAllowed(w)
+		return
+	}
+	var req quotasnapshotsvc.HistoryRequest
+	decoder := json.NewDecoder(r.Body)
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(&req); err != nil {
+		response.Error(w, http.StatusBadRequest, err)
+		return
+	}
+	result, err := h.App.QuotaSnapshotService.History(r.Context(), req)
 	if err != nil {
 		response.Error(w, http.StatusBadRequest, err)
 		return

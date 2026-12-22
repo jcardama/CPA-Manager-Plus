@@ -38,6 +38,7 @@ import {
   runProviderCredentialTaskPlan,
 } from '@/utils/quota/providerRefreshScheduler';
 import {
+  buildRefreshedQuotaSnapshotWrites,
   isQuotaRefreshDue,
   matchCredentialFiles,
   selectCredentialQuota,
@@ -196,6 +197,24 @@ export function useCredentialQuota(
     }
   }, [managementKey, managerBase]);
 
+  const saveRefreshedSnapshots = useCallback(
+    async (refreshed: readonly AccountRow[]) => {
+      if (!managerBase) return;
+      const writes = buildRefreshedQuotaSnapshotWrites(
+        refreshed.map((row) => row.raw),
+        useQuotaStore.getState(),
+        t
+      );
+      if (writes.length === 0) return;
+      try {
+        await accountQuotaSnapshotApi.write(managerBase, managementKey, writes);
+      } catch {
+        // Saving history is additive; the refreshed quota still shows without it.
+      }
+    },
+    [managementKey, managerBase, t]
+  );
+
   const refreshRow = useCallback(
     async (row: AccountRow) => {
       const store = useQuotaStore.getState();
@@ -277,11 +296,12 @@ export function useCredentialQuota(
           },
           ({ item }) => refreshRow(item)
         );
+        await saveRefreshedSnapshots(due);
         // Quota the server observed meanwhile, such as Codex response headers, comes along.
         await loadSnapshots();
       }
     );
-  }, [loadSnapshots, nowMs, refreshQueue, refreshRow, targetsKey]);
+  }, [loadSnapshots, nowMs, refreshQueue, refreshRow, saveRefreshedSnapshots, targetsKey]);
 
   const byCredentialId = useMemo(() => {
     const result = new Map<string, CredentialQuotaView>();

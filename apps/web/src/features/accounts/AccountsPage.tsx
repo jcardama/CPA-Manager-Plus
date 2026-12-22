@@ -195,6 +195,10 @@ import {
   mergeAccountQuotaSnapshotWindows,
 } from '@/features/accounts/model/accountQuotaSnapshots';
 import {
+  buildProviderQueryQuotaObservation,
+  toProviderQueryQuotaObservation,
+} from '@/features/accounts/model/accountQuotaObservation';
+import {
   ACCOUNT_OVERVIEW_ACTIVITY_RANGE_MS,
   buildAccountDetailViewModel,
   buildOverviewRecentStatus,
@@ -4106,97 +4110,23 @@ export function AccountsPage() {
   );
   const getQuotaSnapshotObservation = useCallback(
     (row: AccountRow): AccountQuotaSnapshotObservationInput | undefined => {
-      let fetchedAtMs: number | undefined;
-      let inventoryMode: AccountQuotaSnapshotObservationInput['inventory_mode'] = 'complete';
-      switch (row.provider) {
-        case CODEX_CONFIG.type: {
-          const state = getActiveCodexQuota(row.raw);
-          if (
-            state?.status === 'success' &&
-            (getCodexQuotaEvidenceAtMs(state) ?? 0) >
-              getCredentialEvidenceBoundary(row.raw).localAtMs &&
-            (state.quotaInventoryObserved === true || state.windows.length > 0)
-          ) {
-            fetchedAtMs = state.fetchedAtMs;
-            if (state.quotaInventoryObserved !== true) inventoryMode = 'partial';
-            break;
-          }
-          break;
-        }
-        case CLAUDE_CONFIG.type: {
-          const state = getCredentialScopedQuotaState(baseQuotaStores.claudeQuota, row.raw);
-          if (
-            state?.status === 'success' &&
-            (state.quotaInventoryObserved === true || state.windows.length > 0)
-          ) {
-            fetchedAtMs = state.fetchedAtMs;
-            if (state.quotaInventoryObserved !== true) inventoryMode = 'partial';
-          }
-          break;
-        }
-        case ANTIGRAVITY_CONFIG.type: {
-          const state = getCredentialScopedQuotaState(baseQuotaStores.antigravityQuota, row.raw);
-          if (
-            state?.status === 'success' &&
-            (state.quotaInventoryObserved === true || state.groups.length > 0)
-          ) {
-            fetchedAtMs = state.fetchedAtMs;
-            if (state.quotaInventoryObserved !== true) inventoryMode = 'partial';
-          }
-          break;
-        }
-        case KIMI_CONFIG.type: {
-          const state = getCredentialScopedQuotaState(baseQuotaStores.kimiQuota, row.raw);
-          if (
-            state?.status === 'success' &&
-            (state.quotaInventoryObserved === true || state.rows.length > 0)
-          ) {
-            fetchedAtMs = state.fetchedAtMs;
-            if (state.quotaInventoryObserved !== true) inventoryMode = 'partial';
-          }
-          break;
-        }
-        case XAI_CONFIG.type: {
-          const state = getCredentialScopedQuotaState(baseQuotaStores.xaiQuota, row.raw);
-          if (state?.status === 'success' && state.billing && !state.billing.officialApiHealth) {
-            fetchedAtMs = state.fetchedAtMs;
-            if (state.billing.partial !== false) inventoryMode = 'partial';
-          }
-          break;
-        }
-        case DEVIN_CONFIG.type: {
-          const state = getCredentialScopedQuotaState(baseQuotaStores.devinQuota, row.raw);
-          if (state?.status === 'success' && state.windows.length > 0) {
-            fetchedAtMs = state.fetchedAtMs ?? state.observedAtMs ?? undefined;
-          }
-          break;
-        }
-        case META_CONFIG.type: {
-          const state = getCredentialScopedQuotaState(baseQuotaStores.metaQuota, row.raw);
-          if (state?.status === 'success' && state.windows.length > 0) {
-            fetchedAtMs = state.fetchedAtMs ?? state.observedAtMs ?? undefined;
-            if (!state.quotaInventoryObserved) {
-              inventoryMode = 'partial';
-            }
-          }
-          break;
-        }
-        default:
-          return undefined;
+      if (row.provider !== CODEX_CONFIG.type) {
+        return buildProviderQueryQuotaObservation(row, baseQuotaStores);
       }
-      if (typeof fetchedAtMs !== 'number' || !Number.isFinite(fetchedAtMs) || fetchedAtMs <= 0) {
+      const state = getActiveCodexQuota(row.raw);
+      if (
+        state?.status !== 'success' ||
+        (getCodexQuotaEvidenceAtMs(state) ?? 0) <=
+          getCredentialEvidenceBoundary(row.raw).localAtMs ||
+        (state.quotaInventoryObserved !== true && state.windows.length === 0)
+      ) {
         return undefined;
       }
-      return {
-        source: 'api_query',
-        source_observation_id: `accounts-provider-query:${Math.trunc(fetchedAtMs)}`,
-        observed_at_ms: Math.trunc(fetchedAtMs),
-        inventory_scope_key:
-          row.provider === CODEX_CONFIG.type
-            ? 'codex:rate-limits'
-            : `${row.provider}:quota-windows`,
-        inventory_mode: inventoryMode,
-      };
+      return toProviderQueryQuotaObservation(
+        row.provider,
+        state.fetchedAtMs,
+        state.quotaInventoryObserved === true ? 'complete' : 'partial'
+      );
     },
     [baseQuotaStores, getActiveCodexQuota, getCredentialEvidenceBoundary]
   );

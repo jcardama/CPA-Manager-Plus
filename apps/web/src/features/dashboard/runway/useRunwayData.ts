@@ -18,7 +18,7 @@ import { resolveCredentialIdentity } from '@/utils/authFileCredentialIdentity';
 import { normalizeAuthIndex } from '@/utils/authIndex';
 import { QUOTA_REFRESH_INTERVAL_MS, type CredentialIdentityKeys } from '../credentialQuotaModel';
 import { useCredentialQuota, type CredentialQuotaView } from '../hooks/useCredentialQuota';
-import { RUNWAY_PAST_MS, RUNWAY_STEP_MS, type QuotaHistoryPoint } from './runwayModel';
+import { HISTORY_BUCKET_MS, RUNWAY_PAST_MS, type QuotaHistoryPoint } from './runwayModel';
 
 export interface RunwayCredential {
   id: string;
@@ -135,7 +135,7 @@ export function useRunwayData(refreshSignal: number): RunwayData {
           managerBase,
           managementKey,
           accounts,
-          { sinceMs: Date.now() - RUNWAY_PAST_MS, bucketMs: RUNWAY_STEP_MS },
+          { sinceMs: Date.now() - RUNWAY_PAST_MS, bucketMs: HISTORY_BUCKET_MS },
           controller.signal
         )
         .then((response) => {

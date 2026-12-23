@@ -69,6 +69,7 @@ function buildProviders(
           usedPercent: window.usedPercent,
           resetAtMs: window.resetAtMs,
           period: scope.period,
+          periodMs: window.periodMs,
           history: history.get(member.id)?.get(window.providerWindowId) ?? [],
         },
       ];
@@ -219,7 +220,8 @@ function ProviderSection({
             items={view.scopes.map((item) => item.key)}
             value={scope.key}
             render={(key) =>
-              view.scopes.find((item) => item.key === key)?.label || t('dashboard.runway_all_models')
+              view.scopes.find((item) => item.key === key)?.label ||
+              t(key === 'credits' ? 'dashboard.runway_credits' : 'dashboard.runway_all_models')
             }
             onChange={onScope}
             className={styles.scopeTabs}

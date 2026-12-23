@@ -603,7 +603,12 @@ export const buildAccountQuotaSnapshotQueryAccounts = (
   );
   return rows.flatMap((row) => {
     const target = targets.get(row.selectionKey);
-    if (!target || !['codex', 'claude', 'antigravity', 'kimi', 'xai', 'devin', 'meta'].includes(row.provider)) {
+    if (
+      !target ||
+      !['codex', 'claude', 'antigravity', 'kimi', 'xai', 'devin', 'meta', 'mistral'].includes(
+        row.provider
+      )
+    ) {
       return [];
     }
     return [

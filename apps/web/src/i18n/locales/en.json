@@ -1000,7 +1000,8 @@
     "runway_chart_empty": "Empty {{when}}",
     "runway_loading": "Loading quota…",
     "runway_no_credentials": "No credentials with quota to forecast.",
-    "runway_footnote": "The forecast holds the selected burn rate flat, spreads it over the accounts that still have quota, as the proxy does, and refills each account at its own reset. Solid lines are recorded quota; dashed lines are projected; red marks when every account of a provider is empty. Times are in {{timeZone}}."
+    "runway_footnote": "The forecast holds the selected burn rate flat, spreads it over the accounts that still have quota, as the proxy does, and refills each account at its own reset. Solid lines are recorded quota; dashed lines are projected; red marks when every account of a provider is empty. Times are in {{timeZone}}.",
+    "runway_credits": "Credits"
   },
   "basic_settings": {
     "title": "Basic Settings",

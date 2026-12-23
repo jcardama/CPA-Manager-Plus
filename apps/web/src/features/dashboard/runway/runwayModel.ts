@@ -15,6 +15,12 @@ export type AheadDays = (typeof AHEAD_DAYS)[number];
 /** Recorded history shown before now; also the longest burn basis. */
 export const RUNWAY_PAST_MS = 3 * DAY;
 export const RUNWAY_STEP_MS = 30 * MINUTE;
+/**
+ * Recorded history comes back as the last point in each slice this wide. Narrow
+ * slices keep the earliest record close to when it was taken, which the burn
+ * rate's coverage is measured from.
+ */
+export const HISTORY_BUCKET_MS = 10 * MINUTE;
 /** With less recorded history than this, there is no burn rate to project. */
 export const MIN_HISTORY_MS = HOUR;
 
@@ -32,6 +38,8 @@ export interface RunwayAccountInput {
   /** Null when the provider gives no upcoming reset. */
   resetAtMs: number | null;
   period: RunwayPeriod;
+  /** One cycle's length when the provider gives it; otherwise `period` decides. */
+  periodMs: number | null;
   /** Recorded points for this window, oldest first. */
   history: readonly QuotaHistoryPoint[];
 }
@@ -79,7 +87,8 @@ export interface RunwayOptions {
 
 const clampPercent = (value: number) => Math.max(0, Math.min(100, value));
 
-export const nextResetAfter = (period: RunwayPeriod, atMs: number) => {
+export const nextResetAfter = (period: RunwayPeriod, atMs: number, periodMs: number | null = null) => {
+  if (periodMs && periodMs > 0) return atMs + periodMs;
   if (period === 'weekly') return atMs + 7 * DAY;
   const next = new Date(atMs);
   next.setUTCMonth(next.getUTCMonth() + 1);
@@ -189,7 +198,7 @@ export function buildProviderRunway(
             };
           }
           item.left = 100;
-          item.resetAtMs = nextResetAfter(item.account.period, item.resetAtMs);
+          item.resetAtMs = nextResetAfter(item.account.period, item.resetAtMs, item.account.periodMs);
         }
       }
       let remaining = perStep;
@@ -258,7 +267,10 @@ export function buildProviderRunway(
 /** One quota a provider's accounts can be forecast on. */
 export interface RunwayScope {
   key: string;
-  /** The scope's name, such as "Fable" or "Vibe Code"; empty for the account-wide weekly limit. */
+  /**
+   * The scope's name, such as "Fable" or "Vibe Code"; empty for the account-wide
+   * weekly limit and for xAI's credits, which the view names.
+   */
   label: string;
   period: RunwayPeriod;
 }
@@ -269,6 +281,7 @@ export function windowForScope(
   scope: RunwayScope
 ): CredentialQuotaWindow | null {
   if (scope.key === 'weekly') return quota.weekly;
+  if (scope.key === 'credits') return quota.extra?.kind === 'credits' ? quota.extra : null;
   if (scope.key.startsWith('scoped:')) {
     return quota.extra?.kind === 'scoped_weekly' && `scoped:${quota.extra.scope}` === scope.key
       ? quota.extra
@@ -277,11 +290,17 @@ export function windowForScope(
   return quota.monthly.find((window) => `monthly:${window.scope}` === scope.key) ?? null;
 }
 
-/** The scopes a provider's accounts share: the weekly limit first, then scoped and monthly ones. */
+/**
+ * The scopes a provider's accounts share: the weekly limit first, then xAI's
+ * credits, then scoped and monthly ones.
+ */
 export function listRunwayScopes(quotas: readonly CredentialQuota[]): RunwayScope[] {
   const scopes = new Map<string, RunwayScope>();
   if (quotas.some((quota) => quota.weekly)) {
     scopes.set('weekly', { key: 'weekly', label: '', period: 'weekly' });
+  }
+  if (quotas.some((quota) => quota.extra?.kind === 'credits')) {
+    scopes.set('credits', { key: 'credits', label: '', period: 'weekly' });
   }
   for (const quota of quotas) {
     if (quota.extra?.kind === 'scoped_weekly') {

@@ -35,6 +35,7 @@ export type QuotaWindowSource = Pick<
   | 'usedPercent'
   | 'remainingPercent'
   | 'cycleEndMs'
+  | 'durationSeconds'
   | 'observedAtMs'
   | 'stale'
   | 'availability'
@@ -46,6 +47,8 @@ export interface CredentialQuotaWindow {
   kind: 'five_hour' | 'weekly' | 'scoped_weekly' | 'credits' | 'monthly';
   /** The provider's own id for the window, which recorded quota history is kept under. */
   providerWindowId: string;
+  /** How long one cycle of the window lasts, when the provider says. */
+  periodMs: number | null;
   /** A scoped weekly window's scope, e.g. "Fable", or a monthly allowance's name; empty otherwise. */
   scope: string;
   usedPercent: number;
@@ -133,6 +136,7 @@ export function selectCredentialQuota(
     return {
       kind,
       providerWindowId: window.providerWindowId,
+      periodMs: window.durationSeconds ? window.durationSeconds * 1000 : null,
       scope:
         kind === 'scoped_weekly'
           ? scopeName(window)

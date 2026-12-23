@@ -91,6 +91,13 @@ export const buildProviderQueryQuotaObservation = (
       }
       break;
     }
+    case 'mistral': {
+      const state = getCredentialScopedQuotaState(stores.mistralQuota, row.raw);
+      if (state?.status === 'success' && state.windows.length > 0) {
+        fetchedAtMs = state.fetchedAtMs ?? state.observedAtMs;
+      }
+      break;
+    }
     default:
       return undefined;
   }

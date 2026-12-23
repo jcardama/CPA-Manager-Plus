@@ -40,7 +40,7 @@ func TestHistoryKeepsTheLatestPointPerBucketAndWindow(t *testing.T) {
 	result, err := service.History(ctx, HistoryRequest{
 		Accounts: []QueryAccount{
 			{RowKey: "row-1", Provider: "claude", Account: quotaSnapshotTestAccount()},
-			{RowKey: "row-2", Provider: "mistral", Account: quotaSnapshotTestAccount()},
+			{RowKey: "row-2", Provider: "gemini", Account: quotaSnapshotTestAccount()},
 		},
 		SinceMS:  minute,
 		UntilMS:  100 * minute,
@@ -68,7 +68,45 @@ func TestHistoryKeepsTheLatestPointPerBucketAndWindow(t *testing.T) {
 	if fable := got["weekly-scoped-fable"]; len(fable) != 1 || fable[0].UsedPercent != 30 {
 		t.Fatalf("fable points = %#v", fable)
 	}
-	if mistral := result.Items[1]; mistral.RowKey != "row-2" || len(mistral.Windows) != 0 {
-		t.Fatalf("unsupported provider item = %#v", mistral)
+	if gemini := result.Items[1]; gemini.RowKey != "row-2" || len(gemini.Windows) != 0 {
+		t.Fatalf("unsupported provider item = %#v", gemini)
+	}
+}
+
+func TestMistralMonthlyAllowanceHistoryIsRecorded(t *testing.T) {
+	const minute = int64(60_000)
+	service := newQuotaSnapshotTestService(t, 120*minute)
+	ctx := context.Background()
+	used := 25.0
+	cycleStart := minute
+	cycleEnd := cycleStart + 31*24*60*minute
+	_, err := service.Write(ctx, WriteRequest{Entries: []WriteEntry{{
+		RowKey: "row-1", Provider: "mistral", Account: quotaSnapshotTestAccount(),
+		Observation: &ObservationInput{
+			Source: "api_query", SourceObservationID: "mistral-1",
+			InventoryScopeKey: "mistral:quota-windows", InventoryMode: "complete", ObservedAtMS: 30 * minute,
+		},
+		Windows: []WindowInput{{
+			ProviderWindowID: "mistral:vibe", WindowKind: "monthly", WindowMode: "calendar",
+			ModelScopeKind: "all", Source: "api_query", ObservedAtMS: 30 * minute,
+			BoundaryAccuracy: "exact", UsedPercent: &used, CycleStartMS: &cycleStart, CycleEndMS: &cycleEnd,
+		}},
+	}}})
+	if err != nil {
+		t.Fatalf("write mistral allowance: %v", err)
+	}
+
+	result, err := service.History(ctx, HistoryRequest{
+		Accounts: []QueryAccount{{RowKey: "row-1", Provider: "mistral", Account: quotaSnapshotTestAccount()}},
+		SinceMS:  minute,
+		UntilMS:  100 * minute,
+	})
+	if err != nil {
+		t.Fatalf("history: %v", err)
+	}
+	windows := result.Items[0].Windows
+	if len(windows) != 1 || windows[0].ProviderWindowID != "mistral:vibe" ||
+		len(windows[0].Points) != 1 || windows[0].Points[0].UsedPercent != used {
+		t.Fatalf("mistral history = %#v", windows)
 	}
 }

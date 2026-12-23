@@ -22,6 +22,7 @@ const account = (
   usedPercent,
   resetAtMs: resetInHours === null ? null : NOW + resetInHours * HOUR,
   period: 'weekly',
+  periodMs: null,
   history: history.map(([hoursAgo, used]) => ({ atMs: NOW - hoursAgo * HOUR, usedPercent: used })),
 });
 
@@ -77,6 +78,7 @@ describe('runway scopes', () => {
   ): CredentialQuotaWindow => ({
     kind,
     providerWindowId,
+    periodMs: null,
     scope,
     usedPercent: 10,
     level: 'normal',
@@ -98,12 +100,19 @@ describe('runway scopes', () => {
       extra: window('scoped_weekly', 'weekly-scoped-fable', 'Fable'),
     });
     const mistral = quota({ monthly: [window('monthly', 'vibe', 'Vibe Code')] });
+    const xai = quota({ extra: window('credits', 'credits-period') });
 
-    const scopes = listRunwayScopes([claude, mistral]);
+    const scopes = listRunwayScopes([claude, mistral, xai]);
 
-    expect(scopes.map((scope) => scope.key)).toEqual(['weekly', 'scoped:Fable', 'monthly:Vibe Code']);
-    expect(windowForScope(claude, scopes[1])?.providerWindowId).toBe('weekly-scoped-fable');
+    expect(scopes.map((scope) => scope.key)).toEqual([
+      'weekly',
+      'credits',
+      'scoped:Fable',
+      'monthly:Vibe Code',
+    ]);
+    expect(windowForScope(claude, scopes[2])?.providerWindowId).toBe('weekly-scoped-fable');
+    expect(windowForScope(xai, scopes[1])?.providerWindowId).toBe('credits-period');
     expect(windowForScope(mistral, scopes[0])).toBeNull();
-    expect(scopes[2].period).toBe('monthly');
+    expect(scopes[3].period).toBe('monthly');
   });
 });

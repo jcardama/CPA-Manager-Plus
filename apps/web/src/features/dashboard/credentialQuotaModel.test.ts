@@ -36,6 +36,7 @@ const window = (
   usedPercent,
   remainingPercent: usedPercent === null ? null : 100 - usedPercent,
   cycleEndMs: NOW + 60 * MINUTE,
+  durationSeconds: null,
   observedAtMs: NOW - 3 * MINUTE,
   stale: false,
   ...extra,
@@ -100,6 +101,7 @@ describe('quota window selection', () => {
       {
         kind: 'monthly',
         providerWindowId: 'mistral:vibe',
+        periodMs: null,
         scope: 'Vibe Code',
         usedPercent: 25,
         level: 'normal',
@@ -108,6 +110,7 @@ describe('quota window selection', () => {
       {
         kind: 'monthly',
         providerWindowId: 'mistral:api',
+        periodMs: null,
         scope: 'API',
         usedPercent: 10,
         level: 'normal',
@@ -329,6 +332,36 @@ describe('saving refreshed quota', () => {
     expect(writes[0].windows).toEqual([
       expect.objectContaining({ observed_at_ms: fetchedAtMs, used_percent: 40 }),
     ]);
+  });
+
+  it('saves a Mistral refresh, whose allowances have no fetch time of their own', () => {
+    const mistralFile: AuthFileItem = { name: 'mistral.json', type: 'mistral', auth_index: 'auth-2' };
+    const key = getQuotaCredentialStoreKey(mistralFile);
+    const observedAtMs = NOW - MINUTE;
+    const writes = buildRefreshedQuotaSnapshotWrites(
+      [mistralFile],
+      {
+        ...storesWith({ status: 'idle', windows: [] }),
+        mistralQuota: {
+          [key]: {
+            status: 'success',
+            observedAtMs,
+            plan: 'Pro',
+            windows: [
+              { id: 'vibe', usedUsd: 75, totalUsd: 300, usedPercent: 25, resetAtMs: NOW + 9 * 24 * 60 * MINUTE },
+            ],
+            ...buildQuotaCredentialIdentity(mistralFile),
+            authFileKey: key,
+          },
+        },
+      },
+      t
+    );
+
+    expect(writes).toHaveLength(1);
+    expect(writes[0].provider).toBe('mistral');
+    expect(writes[0].observation).toMatchObject({ observed_at_ms: observedAtMs });
+    expect(writes[0].windows).toEqual([expect.objectContaining({ used_percent: 25 })]);
   });
 
   it('saves nothing when the refresh failed', () => {

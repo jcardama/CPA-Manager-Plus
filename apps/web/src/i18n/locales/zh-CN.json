@@ -998,7 +998,8 @@
     "runway_chart_empty": "{{when}} 耗尽",
     "runway_loading": "正在加载配额…",
     "runway_no_credentials": "没有可预测配额的凭证。",
-    "runway_footnote": "预测按所选消耗速率保持不变，像代理一样分摊到仍有配额的账号，并在每个账号各自重置时补满。实线为已记录配额，虚线为预测，红色表示该提供商所有账号均已耗尽。时间为 {{timeZone}}。"
+    "runway_footnote": "预测按所选消耗速率保持不变，像代理一样分摊到仍有配额的账号，并在每个账号各自重置时补满。实线为已记录配额，虚线为预测，红色表示该提供商所有账号均已耗尽。时间为 {{timeZone}}。",
+    "runway_credits": "额度"
   },
   "basic_settings": {
     "title": "基础设置",

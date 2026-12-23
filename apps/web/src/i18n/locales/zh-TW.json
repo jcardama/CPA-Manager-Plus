@@ -998,7 +998,8 @@
     "runway_chart_empty": "{{when}} 耗盡",
     "runway_loading": "正在載入配額…",
     "runway_no_credentials": "沒有可預測配額的憑證。",
-    "runway_footnote": "預測依所選消耗速率保持不變，像代理一樣分攤到仍有配額的帳號，並在每個帳號各自重置時補滿。實線為已記錄配額，虛線為預測，紅色表示該提供者所有帳號均已耗盡。時間為 {{timeZone}}。"
+    "runway_footnote": "預測依所選消耗速率保持不變，像代理一樣分攤到仍有配額的帳號，並在每個帳號各自重置時補滿。實線為已記錄配額，虛線為預測，紅色表示該提供者所有帳號均已耗盡。時間為 {{timeZone}}。",
+    "runway_credits": "額度"
   },
   "basic_settings": {
     "title": "基本設定",

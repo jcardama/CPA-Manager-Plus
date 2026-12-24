@@ -361,7 +361,14 @@ describe('saving refreshed quota', () => {
     expect(writes).toHaveLength(1);
     expect(writes[0].provider).toBe('mistral');
     expect(writes[0].observation).toMatchObject({ observed_at_ms: observedAtMs });
-    expect(writes[0].windows).toEqual([expect.objectContaining({ used_percent: 25 })]);
+    // The server rejects a calendar window without its cycle start, and with it the whole batch.
+    expect(writes[0].windows).toEqual([
+      expect.objectContaining({
+        used_percent: 25,
+        cycle_start_ms: Date.UTC(2026, 9, 30, 18, 0),
+        cycle_end_ms: Date.UTC(2026, 10, 30, 18, 0),
+      }),
+    ]);
   });
 
   it('saves nothing when the refresh failed', () => {

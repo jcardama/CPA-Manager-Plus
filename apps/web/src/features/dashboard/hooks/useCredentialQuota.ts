@@ -205,12 +205,12 @@ export function useCredentialQuota(
         useQuotaStore.getState(),
         t
       );
-      if (writes.length === 0) return;
-      try {
-        await accountQuotaSnapshotApi.write(managerBase, managementKey, writes);
-      } catch {
-        // Saving history is additive; the refreshed quota still shows without it.
-      }
+      // One request per credential: the server rejects a whole request over one bad
+      // entry, which must not cost every other credential its reading.
+      // Saving history is additive; the refreshed quota still shows when it fails.
+      await Promise.allSettled(
+        writes.map((entry) => accountQuotaSnapshotApi.write(managerBase, managementKey, [entry]))
+      );
     },
     [managementKey, managerBase, t]
   );

@@ -12,13 +12,11 @@ import pageStyles from '../DashboardPage.module.scss';
 import { buildRunwayChart, type RunwayChartText } from './runwayChart';
 import {
   AHEAD_DAYS,
-  BURN_BASES,
   buildProviderRunway,
   firstToRunOut,
   listRunwayScopes,
   windowForScope,
   type AheadDays,
-  type BurnBasis,
   type ProviderRunway,
   type RunwayAccountInput,
   type RunwayScope,
@@ -42,7 +40,7 @@ interface ProviderView {
 function buildProviders(
   credentials: readonly RunwayCredential[],
   history: RunwayHistory,
-  options: { nowMs: number; burnHours: BurnBasis; aheadDays: AheadDays },
+  options: { nowMs: number; aheadDays: AheadDays },
   scopeByProvider: Readonly<Record<string, string>>,
   t: TFunction
 ): ProviderView[] {
@@ -163,7 +161,6 @@ function Tabs<T extends string | number>({
 function ProviderSection({
   view,
   nowMs,
-  burnHours,
   aheadDays,
   format,
   chartText,
@@ -171,7 +168,6 @@ function ProviderSection({
 }: {
   view: ProviderView;
   nowMs: number;
-  burnHours: BurnBasis;
   aheadDays: AheadDays;
   format: UsageFormatters;
   chartText: RunwayChartText;
@@ -202,7 +198,6 @@ function ProviderSection({
   const dryCount = accounts.filter((account) => account.dryAtMs !== null).length;
   const windowName =
     scope.period === 'monthly' ? t('dashboard.runway_window_monthly') : t('dashboard.runway_window_weekly');
-  const burnLabel = t(`dashboard.runway_burn_${burnHours}`);
 
   return (
     <section className={styles.provider} aria-label={view.label}>
@@ -246,7 +241,7 @@ function ProviderSection({
           </div>
         </div>
         <div>
-          <div className={styles.label}>{t('dashboard.runway_burn_last', { basis: burnLabel })}</div>
+          <div className={styles.label}>{t('dashboard.runway_burn_last')}</div>
           <div className={styles.value}>
             {runway.burnPerHour === null ? '—' : t('dashboard.runway_rate', { value: runway.burnPerHour.toFixed(1) })}
           </div>
@@ -345,7 +340,6 @@ export function RunwayView({ viewSwitch }: { viewSwitch: ReactNode }) {
   const disconnected = useAuthStore((state) => isCoreDisconnected(state.connectionStatus));
   const format = useMemo(() => createUsageFormatters(i18n.language), [i18n.language]);
   const data = useRunwayData(refreshSignal);
-  const [burnHours, setBurnHours] = useState<BurnBasis>(3);
   const [aheadDays, setAheadDays] = useState<AheadDays>(14);
   const [scopeByProvider, setScopeByProvider] = useState<Record<string, string>>({});
 
@@ -354,11 +348,11 @@ export function RunwayView({ viewSwitch }: { viewSwitch: ReactNode }) {
       buildProviders(
         data.credentials,
         data.history,
-        { nowMs: data.nowMs, burnHours, aheadDays },
+        { nowMs: data.nowMs, aheadDays },
         scopeByProvider,
         t
       ),
-    [aheadDays, burnHours, data.credentials, data.history, data.nowMs, scopeByProvider, t]
+    [aheadDays, data.credentials, data.history, data.nowMs, scopeByProvider, t]
   );
   const first = firstToRunOut(providers);
   const when = (ms: number) => `${format.weekday(ms)} ${format.dayOfMonth(ms)} ${format.time(ms)}`;
@@ -386,16 +380,6 @@ export function RunwayView({ viewSwitch }: { viewSwitch: ReactNode }) {
             {t('dashboard.runway_scope', { credentials: credentialCount, providers: providers.length })}
           </p>
           <div className={styles.controls}>
-            <div className={styles.control}>
-              {t('dashboard.runway_burn')}
-              <Tabs
-                label={t('dashboard.runway_burn_label')}
-                items={BURN_BASES}
-                value={burnHours}
-                render={(hours) => t(`dashboard.runway_burn_${hours}`)}
-                onChange={setBurnHours}
-              />
-            </div>
             <div className={styles.control}>
               {t('dashboard.runway_ahead')}
               <Tabs
@@ -482,7 +466,6 @@ export function RunwayView({ viewSwitch }: { viewSwitch: ReactNode }) {
                 key={view.provider}
                 view={view}
                 nowMs={data.nowMs}
-                burnHours={burnHours}
                 aheadDays={aheadDays}
                 format={format}
                 chartText={chartText}

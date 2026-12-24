@@ -968,7 +968,15 @@ const readMistralQuotaAmounts = (
     ? { used: `$${window.usedUsd.toFixed(2)}`, total: `$${window.totalUsd.toFixed(2)}` }
     : null;
 
+// The month an allowance resetting at `resetAtMs` started: one calendar month (UTC) earlier.
+const mistralCycleStartMs = (resetAtMs: number) => {
+  const start = new Date(resetAtMs);
+  start.setUTCMonth(start.getUTCMonth() - 1);
+  return start.getTime();
+};
+
 // Monthly dollar allowances that reset on a calendar date; they have no fixed duration.
+// Saved snapshots of a calendar window must say when its cycle started as well as when it ends.
 const buildMistralQuotaDisplayWindows = (
   row: AccountRow,
   options: BuildAccountQuotaDisplayWindowsOptions
@@ -986,6 +994,8 @@ const buildMistralQuotaDisplayWindows = (
       ),
       kind: 'monthly',
       windowMode: 'calendar',
+      cycleStartMs:
+        hasReset && window.resetAtMs !== null ? mistralCycleStartMs(window.resetAtMs) : undefined,
       remainingPercent: remainingPercentFromUsed(window.usedPercent),
       usedPercent: window.usedPercent,
       resetLabel:

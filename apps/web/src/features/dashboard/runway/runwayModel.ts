@@ -4,9 +4,8 @@ const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 
-/** How far back the burn rate looks, in hours. */
-export const BURN_BASES = [3, 24, 72] as const;
-export type BurnBasis = (typeof BURN_BASES)[number];
+/** How far back the burn rate looks, in hours: a day evens out busy and quiet hours. */
+export const BURN_WINDOW_HOURS = 24;
 
 /** How far ahead the forecast runs, in days. */
 export const AHEAD_DAYS = [7, 14] as const;
@@ -81,7 +80,6 @@ export interface ProviderRunway {
 
 export interface RunwayOptions {
   nowMs: number;
-  burnHours: BurnBasis;
   aheadDays: AheadDays;
 }
 
@@ -104,18 +102,29 @@ const timeline = (account: RunwayAccountInput, nowMs: number): QuotaHistoryPoint
 /**
  * Quota one account used since `fromMs`, and when the record it is measured from starts.
  * A drop in the used percentage is a reset: the new value is what was used since.
+ * When readings straddle `fromMs`, only the share of that stretch inside the window
+ * counts, as if usage ran evenly between them; quota is only saved while a dashboard
+ * is open, so a stretch can span a whole night.
  */
 function consumedSince(points: readonly QuotaHistoryPoint[], fromMs: number) {
-  let start = points.findIndex((point) => point.atMs > fromMs);
-  if (start < 0) return null;
-  if (start > 0) start -= 1;
-  if (start === points.length - 1) return null;
+  const first = points.findIndex((point) => point.atMs > fromMs);
+  if (first < 0) return null;
+  const delta = (from: QuotaHistoryPoint, to: QuotaHistoryPoint) => {
+    const change = to.usedPercent - from.usedPercent;
+    return change >= 0 ? change : to.usedPercent;
+  };
   let used = 0;
-  for (let index = start + 1; index < points.length; index += 1) {
-    const delta = points[index].usedPercent - points[index - 1].usedPercent;
-    used += delta >= 0 ? delta : points[index].usedPercent;
+  for (let index = first + 1; index < points.length; index += 1) {
+    used += delta(points[index - 1], points[index]);
   }
-  return { used, fromMs: Math.max(fromMs, points[start].atMs) };
+  if (first === 0) {
+    if (points.length === 1) return null;
+    return { used, fromMs: points[0].atMs };
+  }
+  const before = points[first - 1];
+  const after = points[first];
+  const inside = (after.atMs - fromMs) / (after.atMs - before.atMs);
+  return { used: used + delta(before, after) * inside, fromMs };
 }
 
 /** Quota the accounts used per hour over the last `burnHours`, or null without enough record. */
@@ -169,7 +178,7 @@ export function buildProviderRunway(
 ): ProviderRunway {
   const { nowMs } = options;
   const endMs = nowMs + options.aheadDays * DAY;
-  const burnPerHour = burnRate(accounts, nowMs, options.burnHours);
+  const burnPerHour = burnRate(accounts, nowMs, BURN_WINDOW_HOURS);
   const state = accounts.map((account) => ({
     account,
     left: 100 - clampPercent(account.usedPercent),

@@ -37,6 +37,12 @@ describe('burn rate', () => {
     expect(rate).toBeCloseTo(3.5);
   });
 
+  it('counts only the share of a long gap between readings that falls inside the window', () => {
+    // 20 points used across a 10-hour gap: the last 3 hours hold 6 of them.
+    const rate = burnRate([account('a', 30, [[10, 10]])], NOW, 3);
+    expect(rate).toBeCloseTo(2);
+  });
+
   it('gives no rate when less than an hour is recorded', () => {
     expect(burnRate([account('a', 30, [[0.5, 20]])], NOW, 3)).toBeNull();
   });
@@ -46,7 +52,7 @@ describe('provider runway', () => {
   it('runs out when every account is empty and comes back at the next reset', () => {
     const runway = buildProviderRunway(
       [account('a', 50, [[10, 0]], 12), account('b', 50, [[10, 0]], 20)],
-      { nowMs: NOW, burnHours: 24, aheadDays: 7 }
+      { nowMs: NOW, aheadDays: 7 }
     );
 
     expect(runway.burnPerHour).toBeCloseTo(10);
@@ -59,7 +65,6 @@ describe('provider runway', () => {
   it('projects nothing without a burn rate', () => {
     const runway = buildProviderRunway([account('a', 40, [], 12)], {
       nowMs: NOW,
-      burnHours: 3,
       aheadDays: 7,
     });
 
